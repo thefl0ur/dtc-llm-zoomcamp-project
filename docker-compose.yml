@@ -1,0 +1,30 @@
+services:
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./models:/models
+    command:
+      [
+        "--model", "/models/${MODEL_NAME}",
+        "--host", "0.0.0.0",
+        "--port", "8080",
+        "-n", "512"
+
+      ]
+  vector_db:
+    image: qdrant/qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - ./storage/qdrant/:/qdrant/storage:z
+  mongo:
+    image: mongo:7.0
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: rag
+    volumes:
+      - ./_dev/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo-db-with-collections.js:ro
+      - ./storage/mongo:/data/db 
