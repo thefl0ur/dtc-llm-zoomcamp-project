@@ -47,7 +47,7 @@ MONGO_DB=mongodb://localhost:27017/rag     # address of running MongoDB
 ```
 
 Before next step you have to run dependencies - local LLM, Qdrant and Mongo DBs.
-For MongoDB on start up will be create base and collection. Qdrant will be empty until you ingest data into it.
+On MongoDB's start up base and collection will be created . Qdrant will be empty until you ingest data into it.
 
 
 ### Ingestion
@@ -120,7 +120,7 @@ No proper monitoring included, but user can give thumbs up/down to generated res
 
 ## Evaluation metrics
 
-After this step I was ready to give up. While Idea of local llm is cools, without access to _good_ hardware this is absolute disaster.
+After this step I was ready to give up. While Idea of local llm is cool, without access to _good_ hardware this is absolute disaster.
 In my case it was running on next setup:
 
 ```
