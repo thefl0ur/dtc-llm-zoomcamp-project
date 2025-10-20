@@ -1,5 +1,5 @@
 import os
-import sys
+from argparse import ArgumentParser
 from pathlib import Path
 
 import isodate
@@ -13,10 +13,22 @@ from rag_app.retriaval import Retreival
 load_dotenv()
 
 
-def get_data(file_path) -> pd.DataFrame:
+def _get_parcer() -> ArgumentParser:
+    parser = ArgumentParser(description="Ingestion CLI")
+
+    parser.add_argument("file")
+    parser.add_argument("-c", "--count")
+
+    return parser
+
+
+def get_data(file_path, count=None) -> pd.DataFrame:
     print("Reading data ...")
     df = pd.read_parquet(Path(file_path))
-    return df.sample(n=50, random_state=42)
+    if not count:
+        return df
+
+    return df.sample(n=int(count), random_state=42)
 
 
 def preprocess(client, data: pd.DataFrame) -> list[models.PointStruct]:
@@ -62,9 +74,8 @@ def preprocess(client, data: pd.DataFrame) -> list[models.PointStruct]:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 1:
-        print("Error: No file path provided.")
-        sys.exit(1)
+    parser = _get_parcer()
+    call_args = vars(parser.parse_args())
 
     client = Retreival(
         url=os.getenv("QANDRANT_URL"),
@@ -72,7 +83,7 @@ if __name__ == "__main__":
     )
 
     client.create_collection()
-    processed_data = preprocess(client, get_data(sys.argv[1]))
+    processed_data = preprocess(client, get_data(call_args["file"], call_args["count"]))
 
     print("Starting inserting data ...")
     for _ in tqdm(client.upsert(processed_data), total=len(processed_data) // 10):

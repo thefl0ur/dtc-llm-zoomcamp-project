@@ -54,7 +54,13 @@ To run ingestion execute script `ingestion.py`.
 It will connect to QANDRANT_URL and insert data from provided file into COLLECTION_NAME
 
 ```bash
-PYTHONPATH=. uv run scripts/ingestion.py %path_to_parquet_file%
+usage: ingestion.py [-h] [-c COUNT] file
+```
+
+Example:
+Inserting 10 records from file `sample.parquet`
+```bash
+PYTHONPATH=. uv run scripts/ingestion.py /home/thefl0ur/sample.parquet -c 10
 ```
 
 ### Evaluation
