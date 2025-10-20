@@ -66,7 +66,6 @@ def generate_questions(doc):
 
     response = client_llm.ask(prompt)
     json_response = re.sub(r"^```(?:json)?|```$", "", response).strip()
-    print(json_response)
 
     data = json.loads(json_response)
 
@@ -74,13 +73,14 @@ def generate_questions(doc):
 
 
 possible_question = []
-for rec in tqdm([all_points[10]]):
+print("Generating questions...")
+for rec in tqdm(all_points):
     questions = []
     for _ in range(3):  # fail proof
         try:
             questions = generate_questions(rec.payload)
             break
-        except:
+        except Exception:
             print(f"failted to generate question for {rec.id}")
 
     for q in questions:
@@ -127,6 +127,7 @@ def evaluate(ground_truth, search_function):
     }
 
 
+print("Calculatig retrieval quality...")
 res = evaluate(possible_question, client_retrieval.search)
 print(res)
 
@@ -153,27 +154,32 @@ def ask_judge(question_data, rag_result):
         question=question_data[1],
         answer_llm=rag_result,
     )
-    response = client_llm.ask(prompt)
-    return response.choices[0].message.content.strip()
+    return client_llm.ask(prompt)
 
 
 judge_results = []
+print("Judging RAG output ...")
 for question in tqdm(possible_question):
     try:
         context = client_retrieval.search(question[1])
         full_promt = build_promt(question[1], context)
         rag_result = client_llm.ask(full_promt)
-
         junge_result = ask_judge(question, rag_result)
 
         judge_results.append((question[0], question[1], rag_result, junge_result))
     except Exception:
         continue
 
+if not judge_results:
+    print("LLM-as-judge failed to generate data!")
+    sys.exit(1)
+
 full_eval = Counter([x[3] for x in judge_results])
+print("RAG scores for full corpus")
 print(full_eval)
 
 filtered_eval = Counter(
     [x[3] for x in judge_results if not x[2].lower().startswith("maybe")]
 )
+print("RAG scores for filtered corpus (only when LLM have what to say)")
 print(filtered_eval)
