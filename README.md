@@ -75,6 +75,9 @@ uv run streamlit run rag_app/app.py
 
 I understand how complicated this all is and for lazy ones in `misc/` folder there is a small preview of application.
 
+[▶ Watch demo](misc/streamlit-app.webm)
+
+
 ### Monitoring
 
 No proper monitoring included, but user can give thumbs up/down to generated response - this data is saved into MongoDB.
