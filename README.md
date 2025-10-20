@@ -33,6 +33,8 @@ Settings for app and docker-compose located in `.env` file
 
 ```
 MODEL_NAME=gemma-3-1b-it-Q3_K_M.gguf       # file with model located in models folder
+MODEL_NAME_ALT=                            # file with alt model located in models folder
+                                           # can be used for additional LLM evaluation
 
 OPENAI_API_BASE=http://localhost:8080/v1   # local running llm, to use openAI leave empty
 OPENAI_API_KEY=none                        # unused (default) for local model
@@ -66,6 +68,21 @@ PYTHONPATH=. uv run scripts/ingestion.py /home/thefl0ur/sample.parquet -c 10
 ### Evaluation
 
 To run Evaluation execute script `evaluation.py`. Results will be printed to stdout.
+
+By default, LLM evaluation use only primary model. By changing `USE_ALT_LLM_JUDGE` to `True` in evaluation script
+you can use another model to evaluate RAG flow.
+
+To run second local model provided `docker-compose.llm_alt.yml`. It will execute model `MODEL_NAME_ALT` and create endpoint on `http://localhost:8090/v1`. As this alternative model is not using by default, there is no settings in `env` file for it, except `MODEL_NAME_ALT` used by docker-compose service.
+
+You can modify settings of this alternative client by providing settings to `client_llm_alt` object manually.
+
+To start container with alternative model execute:
+
+```bash
+docker compose -f docker-compose.llm_alt.yml up -d
+```
+
+To run evaluation script:
 
 ```bash
 PYTHONPATH=. uv run scripts/evaluation.py
@@ -164,3 +181,9 @@ PARTLY_RELEVANT: 72.89 % (188/258)
 RELEVANT: 14% (36/258)
 
 NON_RELEVANT: 13.2% (34/258)
+
+**Using alternative model**
+
+As we know how slow process it, I never actually try to evaluate whole process with alternative model, rather just test that this flow works.
+
+But considering fact, that `Qwen3` have slightly more params and reasoning function can expect even less numbers of `RELEVANT` and `PARTLY_RELEVANT` results.

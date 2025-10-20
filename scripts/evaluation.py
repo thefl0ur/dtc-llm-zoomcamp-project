@@ -11,6 +11,8 @@ from rag_app.core import build_promt
 from rag_app.llm_client import LlmClient
 from rag_app.retriaval import Retreival
 
+USE_ALT_LLM_JUDGE = False
+
 load_dotenv()
 
 client_retrieval = Retreival(
@@ -149,37 +151,49 @@ and provide your evaluation in one of the next words:NON_RELEVANT, PARTLY_RELEVA
 """.strip()
 
 
-def ask_judge(question_data, rag_result):
+def ask_judge(client, question_data, rag_result):
     prompt = judge_template.format(
         question=question_data[1],
         answer_llm=rag_result,
     )
-    return client_llm.ask(prompt)
+    return client.ask(prompt)
 
 
-judge_results = []
-print("Judging RAG output ...")
-for question in tqdm(possible_question):
-    try:
-        context = client_retrieval.search(question[1])
-        full_promt = build_promt(question[1], context)
-        rag_result = client_llm.ask(full_promt)
-        junge_result = ask_judge(question, rag_result)
+def llm_eval(tag, llm_client):
+    judge_results = []
+    print(f"Judging RAG output with {tag}")
+    for question in tqdm(possible_question):
+        try:
+            context = client_retrieval.search(question[1])
+            full_promt = build_promt(question[1], context)
+            rag_result = client_llm.ask(full_promt)
+            junge_result = ask_judge(llm_client, question, rag_result)
 
-        judge_results.append((question[0], question[1], rag_result, junge_result))
-    except Exception:
-        continue
+            judge_results.append((question[0], question[1], rag_result, junge_result))
+        except Exception:
+            continue
 
-if not judge_results:
-    print("LLM-as-judge failed to generate data!")
-    sys.exit(1)
+    if not judge_results:
+        print("LLM-as-judge failed to generate data!")
+        sys.exit(1)
 
-full_eval = Counter([x[3] for x in judge_results])
-print("RAG scores for full corpus")
-print(full_eval)
+    full_eval = Counter([x[3] for x in judge_results])
+    print("RAG scores for full corpus")
+    print(full_eval)
 
-filtered_eval = Counter(
-    [x[3] for x in judge_results if not x[2].lower().startswith("maybe")]
-)
-print("RAG scores for filtered corpus (only when LLM have what to say)")
-print(filtered_eval)
+    filtered_eval = Counter(
+        [x[3] for x in judge_results if not x[2].lower().startswith("maybe")]
+    )
+    print("RAG scores for filtered corpus (only when LLM have what to say)")
+    print(filtered_eval)
+
+llm_eval("primary model (same as app)", client_llm)
+
+if USE_ALT_LLM_JUDGE:
+    client_llm_alt = LlmClient(
+        api_key=None,
+        url= "http://localhost:8090/v1",
+        model="QWEN",
+    )
+    print()
+    llm_eval("alt model (Qwen3-1.7B-Q4_K_S)", client_llm_alt)

@@ -1,0 +1,15 @@
+services:
+  llama_alt:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    ports:
+      - "8090:8080"
+    volumes:
+      - ./models:/models
+    command:
+      [
+        "--model", "/models/${MODEL_NAME_ALT}",
+        "--host", "0.0.0.0",
+        "--port", "8080",
+        "-n", "512"
+
+      ]
